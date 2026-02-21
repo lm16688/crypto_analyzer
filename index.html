@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加密货币合约分析器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        header p {
+            color: #888;
+            font-size: 0.95em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .search-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.8s ease;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.12);
+            border-color: #00d4ff;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+
+        .search-box input::placeholder {
+            color: #666;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: #00d4ff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 0.85em;
+        }
+
+        .favorites-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            max-height: 600px;
+            overflow-y: auto;
+            animation: slideIn 0.8s ease;
+        }
+
+        .favorites-panel h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .favorite-item {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .favorite-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        .favorite-item-name {
+            font-weight: 600;
+            color: #e0e0e0;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .favorite-item-remove {
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 1.2em;
+            margin-left: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .favorite-item-remove:hover {
+            transform: scale(1.2);
+        }
+
+        .token-info {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.8s ease;
+        }
+
+        .token-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .token-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .token-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .token-name-section h2 {
+            font-size: 1.8em;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .token-symbol {
+            color: #888;
+            font-size: 0.95em;
+        }
+
+        .favorite-btn {
+            background: rgba(255, 215, 0, 0.2);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            color: #ffd700;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .favorite-btn.active {
+            background: rgba(255, 215, 0, 0.4);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .token-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: rgba(0, 212, 255, 0.08);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.85em;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #00d4ff;
+        }
+
+        .stat-change {
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        .stat-change.positive {
+            color: #00ff88;
+        }
+
+        .stat-change.negative {
+            color: #ff6b6b;
+        }
+
+        .analysis-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .analysis-section h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .analysis-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .analysis-item {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .analysis-item-title {
+            color: #00d4ff;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .analysis-item-content {
+            color: #ccc;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .twitter-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .twitter-section h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .twitter-feed {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .error-message {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            color: #ff6b6b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .success-message {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            color: #00ff88;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .token-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .analysis-content {
+                grid-template-columns: 1fr;
+            }
+
+            .token-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 212, 255, 0.5);
+        }
+
+        .search-tips {
+            color: #666;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 加密货币合约分析器</h1>
+            <p>实时数据分析 | 市场洞察 | 社区讨论</p>
+        </header>
+
+        <div class="main-content">
+            <div>
+                <div class="search-section">
+                    <div class="search-box">
+                        <input type="text" id="contractInput" placeholder="输入合约地址或代币名称 (例如: SOL, USDC, 0x...)" onkeypress="if(event.key==='Enter') searchContract()">
+                        <button class="btn" onclick="searchContract()">搜索</button>
+                    </div>
+                    <div class="search-tips">
+                        💡 提示：输入Solana合约地址、以太坊地址或代币名称
+                    </div>
+                </div>
+
+                <div id="messageContainer"></div>
+
+                <div id="tokenInfo" style="display: none;">
+                    <div class="token-info">
+                        <div class="token-header">
+                            <div class="token-title">
+                                <div class="token-icon" id="tokenIcon">💰</div>
+                                <div class="token-name-section">
+                                    <h2 id="tokenName">-</h2>
+                                    <span class="token-symbol" id="tokenSymbol">-</span>
+                                </div>
+                            </div>
+                            <button class="favorite-btn" id="favoriteBtn" onclick="toggleFavorite()">⭐ 收藏</button>
+                        </div>
+
+                        <div class="token-stats">
+                            <div class="stat-card">
+                                <div class="stat-label">当前价格</div>
+                                <div class="stat-value" id="tokenPrice">-</div>
+                                <div class="stat-change" id="priceChange"></div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">24小时成交量</div>
+                                <div class="stat-value" id="tokenVolume">-</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">市值</div>
+                                <div class="stat-value" id="tokenMarketCap">-</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">流动性</div>
+                                <div class="stat-value" id="tokenLiquidity">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-section">
+                        <h3>📊 市场分析</h3>
+                        <div class="analysis-content">
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">价格趋势</div>
+                                <div class="analysis-item-content" id="priceTrend">分析中...</div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">风险评估</div>
+                                <div class="analysis-item-content" id="riskAssessment">分析中...</div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">流动性评分</div>
+                                <div class="analysis-item-content" id="liquidityScore">分析中...</div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">成交活跃度</div>
+                                <div class="analysis-item-content" id="volumeActivity">分析中...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="twitter-section">
+                        <h3>🐦 社区讨论</h3>
+                        <div style="margin-bottom: 15px;">
+                            <input type="text" id="twitterSearch" placeholder="搜索相关推文..." style="width: 100%; padding: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 6px; color: #e0e0e0;">
+                            <button class="btn btn-small" onclick="searchTwitter()" style="margin-top: 10px; width: 100%;">搜索推文</button>
+                        </div>
+                        <div class="twitter-feed" id="twitterFeed">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">🔍</div>
+                                <p>点击"搜索推文"按钮查看相关讨论</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="emptyState" style="display: block;">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔎</div>
+                        <p>输入合约地址或代币名称开始分析</p>
+                        <p style="font-size: 0.9em; color: #555; margin-top: 10px;">支持Solana、以太坊等多条链</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="favorites-panel">
+                <h3>⭐ 我的收藏</h3>
+                <div id="favoritesList">
+                    <div style="color: #666; font-size: 0.9em; text-align: center; padding: 20px 0;">
+                        还没有收藏任何合约
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentToken = null;
+        let currentTokenAddress = null;
+        let currentChainId = null;
+
+        // 初始化
+        window.addEventListener('load', function() {
+            loadFavorites();
+        });
+
+        // 搜索合约
+        async function searchContract() {
+            const input = document.getElementById('contractInput').value.trim();
+            if (!input) {
+                showMessage('请输入合约地址或代币名称', 'error');
+                return;
+            }
+
+            showMessage('正在搜索...', 'loading');
+            try {
+                // 尝试从DexScreener搜索
+                const searchResult = await searchDexScreener(input);
+                if (searchResult) {
+                    currentTokenAddress = searchResult.tokenAddress;
+                    currentChainId = searchResult.chainId;
+                    await loadTokenData(searchResult.chainId, searchResult.tokenAddress);
+                } else {
+                    showMessage('未找到该合约，请检查地址是否正确', 'error');
+                }
+            } catch (error) {
+                console.error('搜索错误:', error);
+                showMessage('搜索失败，请稍后重试', 'error');
+            }
+        }
+
+        // DexScreener搜索
+        async function searchDexScreener(query) {
+            try {
+                const response = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                
+                if (data.pairs && data.pairs.length > 0) {
+                    const pair = data.pairs[0];
+                    return {
+                        tokenAddress: pair.baseToken.address,
+                        chainId: pair.chainId,
+                        pair: pair
+                    };
+                }
+                return null;
+            } catch (error) {
+                console.error('DexScreener搜索错误:', error);
+                return null;
+            }
+        }
+
+        // 加载代币数据
+        async function loadTokenData(chainId, tokenAddress) {
+            try {
+                // 从DexScreener获取详细数据
+                const pairsResponse = await fetch(`https://api.dexscreener.com/token-pairs/v1/${chainId}/${tokenAddress}`);
+                const pairsData = await pairsResponse.json();
+
+                // pairsData可能是数组或对象，需要处理
+                let pairs = [];
+                if (Array.isArray(pairsData)) {
+                    pairs = pairsData;
+                } else if (pairsData.pairs && Array.isArray(pairsData.pairs)) {
+                    pairs = pairsData.pairs;
+                }
+
+                if (!pairs || pairs.length === 0) {
+                    showMessage('无法获取该代币的交易对数据', 'error');
+                    return;
+                }
+
+                const pair = pairs[0];
+                const baseToken = pair.baseToken;
+
+                // 保存当前代币信息
+                currentToken = {
+                    name: baseToken.name,
+                    symbol: baseToken.symbol,
+                    address: baseToken.address,
+                    chainId: chainId,
+                    ...pair
+                };
+
+                // 更新UI
+                updateTokenUI(pair);
+                updateAnalysis(pair);
+                
+                // 隐藏空状态，显示代币信息
+                document.getElementById('emptyState').style.display = 'none';
+                document.getElementById('tokenInfo').style.display = 'block';
+                
+                // 清除消息
+                document.getElementById('messageContainer').innerHTML = '';
+                
+                // 检查是否已收藏
+                updateFavoriteButton();
+
+            } catch (error) {
+                console.error('加载数据错误:', error);
+                showMessage('加载数据失败，请稍后重试', 'error');
+            }
+        }
+
+        // 更新代币UI
+        function updateTokenUI(pair) {
+            const baseToken = pair.baseToken;
+
+            document.getElementById('tokenName').textContent = baseToken.name;
+            document.getElementById('tokenSymbol').textContent = baseToken.symbol;
+
+            // 价格
+            const price = parseFloat(pair.priceUsd);
+            document.getElementById('tokenPrice').textContent = formatPrice(price);
+
+            // 24小时变化
+            const priceChange24h = pair.priceChange?.h24 || 0;
+            const priceChangeEl = document.getElementById('priceChange');
+            priceChangeEl.textContent = `${priceChange24h > 0 ? '+' : ''}${priceChange24h.toFixed(2)}%`;
+            priceChangeEl.className = `stat-change ${priceChange24h >= 0 ? 'positive' : 'negative'}`;
+
+            // 成交量
+            const volume24h = pair.volume?.h24 || 0;
+            document.getElementById('tokenVolume').textContent = formatNumber(volume24h);
+
+            // 市值（通过FDV估算）
+            const marketCap = pair.fdv || 0;
+            document.getElementById('tokenMarketCap').textContent = formatNumber(marketCap);
+
+            // 流动性
+            const liquidity = pair.liquidity?.usd || 0;
+            document.getElementById('tokenLiquidity').textContent = formatNumber(liquidity);
+        }
+
+        // 更新分析
+        function updateAnalysis(pair) {
+            // 价格趋势
+            const priceChange24h = pair.priceChange?.h24 || 0;
+            let priceTrend = '📈 上升趋势';
+            if (priceChange24h < -10) {
+                priceTrend = '📉 下降趋势 - 风险较高';
+            } else if (priceChange24h < 0) {
+                priceTrend = '📉 小幅下跌';
+            } else if (priceChange24h > 20) {
+                priceTrend = '📈 强势上升 - 可能存在风险';
+            }
+            document.getElementById('priceTrend').textContent = priceTrend;
+
+            // 风险评估
+            let riskLevel = '中等风险';
+            const volume = pair.volume?.h24 || 0;
+            const liquidity = pair.liquidity?.usd || 0;
+
+            if (liquidity < 10000) {
+                riskLevel = '⚠️ 高风险 - 流动性不足';
+            } else if (liquidity < 100000) {
+                riskLevel = '⚠️ 中高风险';
+            } else if (liquidity > 1000000) {
+                riskLevel = '✅ 低风险 - 流动性充足';
+            }
+            document.getElementById('riskAssessment').textContent = riskLevel;
+
+            // 流动性评分
+            let liquidityScore = '中等';
+            if (liquidity < 50000) {
+                liquidityScore = '⭐ 低 - 交易滑点可能较大';
+            } else if (liquidity < 500000) {
+                liquidityScore = '⭐⭐ 中等';
+            } else if (liquidity < 5000000) {
+                liquidityScore = '⭐⭐⭐ 良好';
+            } else {
+                liquidityScore = '⭐⭐⭐⭐ 优秀';
+            }
+            document.getElementById('liquidityScore').textContent = liquidityScore;
+
+            // 成交活跃度
+            let volumeActivity = '活跃度中等';
+            if (volume < 10000) {
+                volumeActivity = '🔴 活跃度低 - 交易不活跃';
+            } else if (volume < 100000) {
+                volumeActivity = '🟡 活跃度一般';
+            } else if (volume < 1000000) {
+                volumeActivity = '🟢 活跃度良好';
+            } else {
+                volumeActivity = '🟢 活跃度很高 - 交易活跃';
+            }
+            document.getElementById('volumeActivity').textContent = volumeActivity;
+        }
+
+        // 搜索推文
+        async function searchTwitter() {
+            const searchQuery = document.getElementById('twitterSearch').value.trim() || 
+                               (currentToken ? `${currentToken.symbol} ${currentToken.name}` : '');
+            
+            if (!searchQuery) {
+                showMessage('请输入搜索关键词', 'error');
+                return;
+            }
+
+            const twitterFeed = document.getElementById('twitterFeed');
+            twitterFeed.innerHTML = '<div class="loading"><div class="spinner"></div> 加载推文中...</div>';
+
+            try {
+                // 构建Twitter搜索URL
+                const twitterSearchUrl = `https://twitter.com/search?q=${encodeURIComponent(searchQuery)}&f=live`;
+                
+                // 显示推文搜索提示和链接
+                twitterFeed.innerHTML = `
+                    <div style="text-align: center; padding: 20px;">
+                        <p style="margin-bottom: 15px; color: #ccc;">
+                            点击下方链接在X(Twitter)上查看相关讨论
+                        </p>
+                        <a href="${twitterSearchUrl}" target="_blank" class="btn" style="display: inline-block;">
+                            🔗 在X上搜索 "${searchQuery}"
+                        </a>
+                        <p style="margin-top: 15px; color: #666; font-size: 0.85em;">
+                            由于浏览器安全限制，推文内容需要在新窗口中查看
+                        </p>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('搜索推文错误:', error);
+                twitterFeed.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #ff6b6b;">
+                        <p>加载推文失败，请直接访问X(Twitter)搜索</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 收藏/取消收藏
+        function toggleFavorite() {
+            if (!currentToken) return;
+
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            const index = favorites.findIndex(f => f.address === currentToken.address && f.chainId === currentToken.chainId);
+
+            if (index > -1) {
+                favorites.splice(index, 1);
+            } else {
+                favorites.push({
+                    name: currentToken.name,
+                    symbol: currentToken.symbol,
+                    address: currentToken.address,
+                    chainId: currentToken.chainId
+                });
+            }
+
+            localStorage.setItem('cryptoFavorites', JSON.stringify(favorites));
+            updateFavoriteButton();
+            loadFavorites();
+            showMessage(index > -1 ? '已从收藏中移除' : '已添加到收藏', 'success');
+        }
+
+        // 更新收藏按钮状态
+        function updateFavoriteButton() {
+            if (!currentToken) return;
+
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            const isFavorited = favorites.some(f => f.address === currentToken.address && f.chainId === currentToken.chainId);
+            
+            const btn = document.getElementById('favoriteBtn');
+            if (isFavorited) {
+                btn.classList.add('active');
+                btn.textContent = '⭐ 已收藏';
+            } else {
+                btn.classList.remove('active');
+                btn.textContent = '⭐ 收藏';
+            }
+        }
+
+        // 加载收藏列表
+        function loadFavorites() {
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            const favoritesList = document.getElementById('favoritesList');
+
+            if (favorites.length === 0) {
+                favoritesList.innerHTML = `
+                    <div style="color: #666; font-size: 0.9em; text-align: center; padding: 20px 0;">
+                        还没有收藏任何合约
+                    </div>
+                `;
+                return;
+            }
+
+            favoritesList.innerHTML = favorites.map((fav, index) => `
+                <div class="favorite-item" onclick="loadFavoriteToken('${fav.chainId}', '${fav.address}')">
+                    <div class="favorite-item-name">${fav.symbol}</div>
+                    <div class="favorite-item-remove" onclick="removeFavorite(event, ${index})">✕</div>
+                </div>
+            `).join('');
+        }
+
+        // 加载收藏的代币
+        async function loadFavoriteToken(chainId, address) {
+            document.getElementById('contractInput').value = address;
+            currentTokenAddress = address;
+            currentChainId = chainId;
+            await loadTokenData(chainId, address);
+        }
+
+        // 移除收藏
+        function removeFavorite(event, index) {
+            event.stopPropagation();
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            favorites.splice(index, 1);
+            localStorage.setItem('cryptoFavorites', JSON.stringify(favorites));
+            loadFavorites();
+            updateFavoriteButton();
+            showMessage('已移除收藏', 'success');
+        }
+
+        // 显示消息
+        function showMessage(message, type = 'info') {
+            const container = document.getElementById('messageContainer');
+            const messageClass = type === 'loading' ? 'loading' : `${type}-message`;
+            const messageHTML = type === 'loading' 
+                ? `<div class="loading"><div class="spinner"></div> ${message}</div>`
+                : `<div class="${messageClass}">${message}</div>`;
+            
+            container.innerHTML = messageHTML;
+
+            if (type !== 'loading') {
+                setTimeout(() => {
+                    container.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // 格式化价格
+        function formatPrice(price) {
+            if (price === 0) return '$0';
+            if (price < 0.0001) return `$${price.toExponential(2)}`;
+            if (price < 1) return `$${price.toFixed(6)}`;
+            if (price < 1000) return `$${price.toFixed(2)}`;
+            return `$${(price / 1000).toFixed(2)}K`;
+        }
+
+        // 格式化数字
+        function formatNumber(num) {
+            if (num === 0 || !num) return '-';
+            if (num >= 1000000000) return `$${(num / 1000000000).toFixed(2)}B`;
+            if (num >= 1000000) return `$${(num / 1000000).toFixed(2)}M`;
+            if (num >= 1000) return `$${(num / 1000).toFixed(2)}K`;
+            return `$${num.toFixed(2)}`;
+        }
+    </script>
+</body>
+</html>
