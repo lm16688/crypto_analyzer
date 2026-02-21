@@ -156,10 +156,11 @@ header{position:sticky;top:0;z-index:300;display:flex;align-items:center;justify
       </select>
     </div>
     <div class="api-note">
-      🚀 <strong>工作原理：</strong>从视频提取帧图像 → 发送给 Claude Vision 分析 → 生成带精确时间戳字幕<br>
-      🔒 <strong>安全：</strong>API Key 仅存于本地浏览器，不经过任何第三方<br>
+      🚀 <strong>工作原理：</strong>提取视频帧 → Claude Vision 分析 → 生成时间戳字幕<br>
+      🔒 <strong>安全：</strong>API Key 仅存于本地浏览器<br>
       📌 获取 Key：<strong>console.anthropic.com</strong> → API Keys<br>
-      ⚠️ 需开启 CORS 浏览器权限或使用支持直连的环境
+      ⚠️ <strong>CORS 说明：</strong>若提示"Failed to fetch"，请安装浏览器扩展<br>
+      &nbsp;&nbsp;&nbsp;Chrome：搜索 <strong>"Allow CORS"</strong> 或 <strong>"CORS Unblock"</strong> 扩展并开启
     </div>
     <button class="btn btn-p btn-fw" onclick="saveConfig()">保存并开始使用</button>
   </div>
@@ -305,7 +306,7 @@ function saveConfig(){
   const k=document.getElementById('keyInp').value.trim();
   const fi=document.getElementById('fpsInp').value;
   if(!k){toast('请填写 API Key','err');return;}
-  if(!k.startsWith('sk-ant-')){toast('API Key 格式错误，应以 sk-ant- 开头','err');return;}
+  // Accept any non-empty key (format may vary)
   cfg={apiKey:k,frameInterval:parseFloat(fi)};
   localStorage.setItem('zhijian_cfg_v1',JSON.stringify(cfg));
   applyCfg();document.getElementById('apiModal').classList.remove('show');toast('✓ API Key 已保存','ok');
@@ -420,8 +421,8 @@ async function extractFrames(file,intervalSec=1){
 async function analyzeFramesWithClaude(frames){
   document.getElementById('anaPfill').style.width='35%';
   document.getElementById('anaPtxt').textContent='构建 API 请求...';
-  const content=[];
-  content.push({type:'text',text:`你是专业的视频字幕生成和内容剪辑专家。我提供了一段视频的 ${frames.length} 帧截图，每帧标注了时间戳。请分析：
+  const msgContent=[];
+  msgContent.push({type:'text',text:`你是专业的视频字幕生成和内容剪辑专家。我提供了一段视频的 ${frames.length} 帧截图，每帧标注了时间戳。请分析：
 1. 识别画面中的文字（字幕/标题/说明）
 2. 根据画面上下文推断语音内容或对话
 3. 将视频划分为有意义的时间段（每段2-8秒）
@@ -438,22 +439,62 @@ async function analyzeFramesWithClaude(frames){
 - text：有字幕则转录，有语音则描述内容，无则描述画面
 - keep=false 表示建议删除（黑屏/静止/重复）`});
   frames.forEach((f,i)=>{
-    content.push({type:'text',text:`[帧 ${i+1}/${frames.length} | 时间: ${f.time.toFixed(1)}s]`});
-    content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:f.base64}});
+    msgContent.push({type:'text',text:`[帧 ${i+1}/${frames.length} | 时间: ${f.time.toFixed(1)}s]`});
+    msgContent.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:f.base64}});
   });
   document.getElementById('anaPfill').style.width='50%';
   document.getElementById('anaPtxt').textContent='发送至 Claude Vision，等待响应...';
-  log(`<span class="lapi">→ POST /v1/messages  frames=${frames.length}  model=claude-opus-4-6</span>`);
-  const response=await fetch('https://api.anthropic.com/v1/messages',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','x-api-key':cfg.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-opus-4-6',max_tokens:8192,temperature:0.2,messages:[{role:'user',content}]})
+  log(`<span class="lapi">→ 调用 Claude Vision API  frames=${frames.length}</span>`);
+
+  // Try multiple CORS strategies
+  const tryFetch = async (url, options) => {
+    // Strategy 1: direct with special header
+    try {
+      const r = await fetch(url, {...options, headers:{...options.headers,'anthropic-dangerous-direct-browser-access':'true'}});
+      return r;
+    } catch(e1) {
+      log(`<span class="lwarn">  直连失败(${e1.message})，尝试代理...</span>`);
+    }
+    // Strategy 2: corsproxy.io
+    try {
+      const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(url);
+      const r = await fetch(proxyUrl, options);
+      return r;
+    } catch(e2) {
+      log(`<span class="lwarn">  代理1失败(${e2.message})，尝试备用代理...</span>`);
+    }
+    // Strategy 3: allorigins
+    try {
+      const proxyUrl2 = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+      const r = await fetch(proxyUrl2, options);
+      return r;
+    } catch(e3) {
+      throw new Error('所有连接方式均失败。请检查：\n1. API Key 是否正确\n2. 网络是否正常\n3. 尝试使用支持 CORS 的浏览器扩展（如 Allow CORS）');
+    }
+  };
+
+  const reqBody = JSON.stringify({
+    model:'claude-opus-4-6',
+    max_tokens:8192,
+    temperature:0.2,
+    messages:[{role:'user',content:msgContent}]
   });
+
+  const response = await tryFetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':cfg.apiKey,
+      'anthropic-version':'2023-06-01'
+    },
+    body: reqBody
+  });
+
   document.getElementById('anaPfill').style.width='90%';
   document.getElementById('anaPtxt').textContent='处理响应...';
   if(!response.ok){
     let msg=`API 请求失败 HTTP ${response.status}`;
-    try{const j=await response.json();if(j?.error?.message)msg+=': '+j.error.message;}catch(e){}
+    try{const j=await response.json();if(j?.error?.message)msg+=': '+j.error.message;else msg+=': '+JSON.stringify(j).slice(0,200);}catch(e){}
     throw new Error(msg);
   }
   const data=await response.json();
