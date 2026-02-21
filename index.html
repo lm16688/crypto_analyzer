@@ -1,699 +1,959 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>智剪 · AI视频剪辑</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
-:root{--bg:#07070e;--s1:#10101a;--s2:#181826;--s3:#20202e;--bd:#28283c;--ac:#7c6dfa;--ac2:#f06292;--tx:#e4e4f0;--mu:#5a5a7a;--ok:#34d399;--warn:#fbbf24;--r:10px}
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 65% 50% at 8% 8%,rgba(124,109,250,.08) 0,transparent 55%),radial-gradient(ellipse 55% 55% at 92% 92%,rgba(240,98,146,.06) 0,transparent 55%)}
-::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
-header{position:sticky;top:0;z-index:300;display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:rgba(7,7,14,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--bd)}
-.logo{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;background:linear-gradient(130deg,var(--ac),var(--ac2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.logo em{font-size:11px;color:var(--mu);font-family:'Noto Sans SC',sans-serif;-webkit-text-fill-color:var(--mu);margin-left:8px;font-style:normal}
-.api-chip{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mu);cursor:pointer;padding:6px 14px;border:1px solid var(--bd);border-radius:100px;background:none;transition:.2s}
-.api-chip:hover{border-color:var(--ac);color:var(--tx)}
-.led{width:7px;height:7px;border-radius:50%;background:var(--mu);flex-shrink:0}
-.led.on{background:var(--ok);box-shadow:0 0 7px var(--ok)}
-.ov{position:fixed;inset:0;z-index:800;background:rgba(0,0,0,.82);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
-.ov.show{opacity:1;pointer-events:all}
-.modal{background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:32px 34px;width:500px;max-width:94vw;transform:translateY(16px);transition:transform .3s}
-.ov.show .modal{transform:translateY(0)}
-.modal h2{font-size:18px;font-weight:700;margin-bottom:4px}
-.modal-sub{font-size:12px;color:var(--mu);margin-bottom:20px;line-height:1.75}
-.fld{margin-bottom:14px}
-.fld label{display:block;font-size:11px;color:var(--mu);margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase}
-.fld input,.fld select,.fld textarea{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:10px 13px;color:var(--tx);font-size:13px;outline:none;transition:border-color .2s;font-family:inherit}
-.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--ac)}
-.fld select option{background:var(--s2)}
-.fld textarea{resize:vertical;min-height:80px;line-height:1.7;font-size:13px}
-.pw-row{position:relative}
-.pw-row input{padding-right:40px;font-family:'JetBrains Mono',monospace;font-size:12px}
-.eye{position:absolute;right:11px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:13px;user-select:none}
-.ibox{background:var(--s2);border-radius:var(--r);padding:11px 13px;font-size:11px;color:var(--mu);line-height:1.85;margin-bottom:18px}
-.ibox code{background:var(--s3);padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace;color:var(--ac);font-size:10px}
-.ibox strong{color:var(--tx)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 18px;border-radius:var(--r);border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:'Noto Sans SC',sans-serif;transition:.18s;white-space:nowrap}
-.btn-p{background:linear-gradient(135deg,var(--ac),#a78bfa);color:#fff}
-.btn-p:hover:not(:disabled){opacity:.87;transform:translateY(-1px);box-shadow:0 5px 18px rgba(124,109,250,.4)}
-.btn-ok{background:linear-gradient(135deg,var(--ok),#22d3ee);color:#000;font-weight:700}
-.btn-ok:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 18px rgba(52,211,153,.4)}
-.btn-g{background:var(--s2);color:var(--tx);border:1px solid var(--bd)}
-.btn-g:hover:not(:disabled){border-color:var(--ac);color:var(--ac)}
-.btn-d{background:rgba(240,98,146,.1);color:var(--ac2);border:1px solid rgba(240,98,146,.22)}
-.btn-d:hover:not(:disabled){background:rgba(240,98,146,.2)}
-.btn-sm{padding:4px 10px;font-size:11px;border-radius:7px}
-.btn-fw{width:100%}
-.btn:disabled{opacity:.3;cursor:not-allowed;transform:none!important;box-shadow:none!important}
-.wrap{position:relative;z-index:1;max-width:1360px;margin:0 auto;padding:20px}
-.grid{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
-.dropzone{border:2px dashed var(--bd);border-radius:16px;padding:50px 24px;text-align:center;cursor:pointer;transition:.25s;background:var(--s1);position:relative;overflow:hidden}
-.dropzone::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,109,250,.05),rgba(240,98,146,.04));opacity:0;transition:.25s}
-.dropzone:hover,.dropzone.drag{border-color:var(--ac)}
-.dropzone:hover::after,.dropzone.drag::after{opacity:1}
-.dz-icon{font-size:40px;display:block;margin-bottom:12px}
-.dropzone h3{font-size:16px;margin-bottom:5px}
-.dropzone p{font-size:13px;color:var(--mu)}
-.dropzone .fmts{font-size:10px;color:var(--mu);margin-top:11px;font-family:'JetBrains Mono',monospace}
-.vcard{background:var(--s1);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
-.vscreen{background:#000;aspect-ratio:16/9;position:relative}
-.vscreen video{width:100%;height:100%;object-fit:contain;display:block}
-.tl{padding:10px 14px;border-top:1px solid var(--bd)}
-.tl-lbl{font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;margin-bottom:5px}
-.tl-track{height:28px;background:var(--s2);border-radius:5px;position:relative;overflow:hidden;cursor:pointer}
-.tl-seg{position:absolute;top:0;height:100%;border-left:1px solid;border-right:1px solid;transition:background .18s}
-.tl-seg.keep{background:rgba(124,109,250,.18);border-color:rgba(124,109,250,.5)}
-.tl-seg.keep.sel{background:rgba(124,109,250,.45);border-color:var(--ac)}
-.tl-seg.cut{background:rgba(240,98,146,.1);border-color:rgba(240,98,146,.4)}
-.tl-needle{position:absolute;top:0;width:2px;height:100%;background:var(--warn);z-index:5;pointer-events:none;transition:left .1s linear}
-.steps{display:flex;padding:11px 14px;border-bottom:1px solid var(--bd)}
-.step{flex:1;text-align:center;font-size:10px;color:var(--mu);position:relative}
-.step:not(:last-child)::after{content:'';position:absolute;top:8px;left:54%;right:-46%;height:1px;background:var(--bd)}
-.step.done:not(:last-child)::after,.step.active:not(:last-child)::after{background:var(--ac)}
-.sdot{width:17px;height:17px;border-radius:50%;background:var(--bd);display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-size:8px;font-weight:700;transition:.3s}
-.step.active .sdot{background:var(--ac);box-shadow:0 0 9px rgba(124,109,250,.6)}
-.step.done .sdot{background:var(--ok)}
-.pbar{height:3px;background:var(--bd);margin:0 14px;border-radius:2px;overflow:hidden;display:none}
-.pbar.on{display:block}
-.pfill{height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .2s}
-.ptxt{font-size:11px;color:var(--mu);padding:5px 14px 0;min-height:20px}
-.logbox{font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 14px 8px;line-height:1.95;max-height:88px;overflow-y:auto;color:var(--mu);display:none}
-.logbox.on{display:block}
-.linfo{color:var(--mu)}.lok{color:var(--ok)}.lerr{color:var(--ac2)}.lapi{color:var(--ac)}.lwarn{color:var(--warn)}
-.vinfo{padding:11px 14px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
-.vname{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
-.vmeta{font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;margin-top:2px}
-.abar{padding:11px 14px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--bd)}
-.dlarea{padding:11px 14px;border-top:1px solid var(--bd)}
-.panel{background:var(--s1);border:1px solid var(--bd);border-radius:16px;display:flex;flex-direction:column;position:sticky;top:72px;max-height:calc(100vh - 92px)}
-.ph{padding:12px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.ptitle{font-size:14px;font-weight:600}
-.pbadge{font-size:10px;color:var(--mu);background:var(--s2);padding:2px 8px;border-radius:100px}
-.slist{overflow-y:auto;flex:1;padding:8px}
-.sitem{border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin-bottom:5px;cursor:pointer;transition:.18s}
-.sitem:hover{border-color:rgba(124,109,250,.4);background:rgba(124,109,250,.04)}
-.sitem.sel{border-color:var(--ac);background:rgba(124,109,250,.1)}
-.sitem.del{opacity:.2;pointer-events:none;text-decoration:line-through}
-.stime{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--ac);margin-bottom:3px;display:flex;gap:6px;align-items:center}
-.cut-tag{font-size:9px;color:var(--ac2);background:rgba(240,98,146,.1);padding:1px 5px;border-radius:3px;border:1px solid rgba(240,98,146,.2)}
-.stxt{font-size:12px;line-height:1.55}
-.sact{display:flex;gap:4px;margin-top:7px}
-.empty-state{text-align:center;padding:30px 12px;color:var(--mu);font-size:12px;line-height:1.8}
-.empty-icon{font-size:26px;display:block;margin-bottom:8px}
-.selarea{border-top:1px solid var(--bd);padding:10px 10px 4px;flex-shrink:0}
-.selhead{font-size:11px;color:var(--mu);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
-.seglist{display:flex;flex-direction:column;gap:5px;max-height:172px;overflow-y:auto;margin-bottom:4px}
-.segcard{background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:8px 10px;display:flex;align-items:flex-start;gap:7px;transition:border-color .18s;cursor:pointer}
-.segcard:hover{border-color:rgba(124,109,250,.35)}
-.segcard.playing{border-color:var(--ac);background:rgba(124,109,250,.08)}
-.segnum{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--ac);min-width:22px;padding-top:1px;flex-shrink:0}
-.segbody{flex:1;min-width:0}
-.segtime{font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;margin-bottom:2px}
-.segtxt{font-size:11px;line-height:1.5;word-break:break-all}
-.segact{display:flex;gap:3px;flex-shrink:0}
-.genbtn{margin:10px;padding:12px;font-size:13px;font-weight:700;border-radius:var(--r)}
-.toast{position:fixed;bottom:20px;right:20px;z-index:9999;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:11px 16px;font-size:12px;max-width:320px;line-height:1.5;transform:translateY(60px);opacity:0;transition:.26s}
-.toast.show{transform:translateY(0);opacity:1}
-.toast.ok{border-color:var(--ok)}.toast.err{border-color:var(--ac2)}.toast.warn{border-color:var(--warn)}
-.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite;display:inline-block;flex-shrink:0}
-@keyframes rot{to{transform:rotate(360deg)}}
-.hidden{display:none!important}
-.analyze-modal .modal{text-align:center;padding:40px}
-.analyze-modal .u-icon{font-size:40px;margin-bottom:14px}
-.analyze-modal .u-title{font-size:16px;font-weight:600;margin-bottom:6px}
-.analyze-modal .u-sub{font-size:12px;color:var(--mu);margin-bottom:20px;line-height:1.6}
-.u-prog{height:4px;background:var(--bd);border-radius:2px;overflow:hidden;margin-bottom:8px}
-.u-pfill{height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .3s}
-.u-ptxt{font-size:11px;color:var(--mu);font-family:'JetBrains Mono',monospace}
-.api-note{background:rgba(124,109,250,.07);border:1px solid rgba(124,109,250,.2);border-radius:8px;padding:10px 13px;font-size:11px;color:var(--mu);line-height:1.85;margin-bottom:16px}
-.api-note strong{color:var(--ac)}
-@media(max-width:840px){.grid{grid-template-columns:1fr}.panel{position:static;max-height:none}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加密货币合约分析器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        header p {
+            color: #888;
+            font-size: 0.95em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .search-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.8s ease;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.12);
+            border-color: #00d4ff;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+
+        .search-box input::placeholder {
+            color: #666;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: #00d4ff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 0.85em;
+        }
+
+        .favorites-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            max-height: 600px;
+            overflow-y: auto;
+            animation: slideIn 0.8s ease;
+        }
+
+        .favorites-panel h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .favorite-item {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .favorite-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        .favorite-item-name {
+            font-weight: 600;
+            color: #e0e0e0;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .favorite-item-remove {
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 1.2em;
+            margin-left: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .favorite-item-remove:hover {
+            transform: scale(1.2);
+        }
+
+        .token-info {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.8s ease;
+        }
+
+        .token-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .token-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .token-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .token-name-section h2 {
+            font-size: 1.8em;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .token-symbol {
+            color: #888;
+            font-size: 0.95em;
+        }
+
+        .favorite-btn {
+            background: rgba(255, 215, 0, 0.2);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            color: #ffd700;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .favorite-btn.active {
+            background: rgba(255, 215, 0, 0.4);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .token-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: rgba(0, 212, 255, 0.08);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.85em;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #00d4ff;
+        }
+
+        .stat-change {
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        .stat-change.positive {
+            color: #00ff88;
+        }
+
+        .stat-change.negative {
+            color: #ff6b6b;
+        }
+
+        .analysis-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .analysis-section h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .analysis-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .analysis-item {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .analysis-item-title {
+            color: #00d4ff;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .analysis-item-content {
+            color: #ccc;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .twitter-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .twitter-section h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .twitter-feed {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .error-message {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            color: #ff6b6b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .success-message {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            color: #00ff88;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .token-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .analysis-content {
+                grid-template-columns: 1fr;
+            }
+
+            .token-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 212, 255, 0.5);
+        }
+
+        .search-tips {
+            color: #666;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+    </style>
 </head>
 <body>
+    <div class="container">
+        <header>
+            <h1>🚀 加密货币合约分析器</h1>
+            <p>实时数据分析 | 市场洞察 | 社区讨论</p>
+        </header>
 
-<!-- API Config Modal -->
-<div class="ov show" id="apiModal">
-  <div class="modal">
-    <h2>🔑 配置 Anthropic API</h2>
-    <p class="modal-sub">输入 Anthropic API Key，将使用 Claude Vision 对视频帧进行真实语义分析，生成带时间戳字幕。</p>
-    <div class="fld">
-      <label>ANTHROPIC API KEY</label>
-      <div class="pw-row">
-        <input type="password" id="keyInp" placeholder="粘贴 Anthropic API Key (sk-ant-...)" autocomplete="off" />
-        <span class="eye" id="eyeBtn" onclick="toggleEye()">👁</span>
-      </div>
-    </div>
-    <div class="fld">
-      <label>分析密度 <span style="font-size:10px;color:var(--mu);text-transform:none">（每几秒截取一帧，越密越准确但越慢）</span></label>
-      <select id="fpsInp">
-        <option value="3">每3秒1帧（快速，适合长视频）</option>
-        <option value="2">每2秒1帧（均衡）</option>
-        <option value="1" selected>每1秒1帧（推荐）</option>
-      </select>
-    </div>
-    <div class="api-note">
-      🚀 <strong>工作原理：</strong>提取视频帧 → Claude Vision 分析 → 生成时间戳字幕<br>
-      🔒 <strong>安全：</strong>API Key 仅存于本地浏览器<br>
-      📌 获取 Key：<strong>console.anthropic.com</strong> → API Keys<br>
-      ⚠️ <strong>CORS 说明：</strong>若提示"Failed to fetch"，请安装浏览器扩展<br>
-      &nbsp;&nbsp;&nbsp;Chrome：搜索 <strong>"Allow CORS"</strong> 或 <strong>"CORS Unblock"</strong> 扩展并开启
-    </div>
-    <button class="btn btn-p btn-fw" onclick="saveConfig()">保存并开始使用</button>
-  </div>
-</div>
+        <div class="main-content">
+            <div>
+                <div class="search-section">
+                    <div class="search-box">
+                        <input type="text" id="contractInput" placeholder="输入合约地址或代币名称 (例如: SOL, USDC, 0x...)" onkeypress="if(event.key==='Enter') searchContract()">
+                        <button class="btn" onclick="searchContract()">搜索</button>
+                    </div>
+                    <div class="search-tips">
+                        💡 提示：输入Solana合约地址、以太坊地址或代币名称
+                    </div>
+                </div>
 
-<!-- Analyze Progress Modal -->
-<div class="ov analyze-modal" id="analyzeModal">
-  <div class="modal">
-    <div class="u-icon">🤖</div>
-    <div class="u-title">Claude Vision 正在分析...</div>
-    <div class="u-sub">正在提取视频帧并进行 AI 语义分析<br>请勿关闭页面</div>
-    <div class="u-prog"><div class="u-pfill" id="anaPfill" style="width:0%"></div></div>
-    <div class="u-ptxt" id="anaPtxt">准备中...</div>
-  </div>
-</div>
+                <div id="messageContainer"></div>
 
-<!-- Edit Subtitle Modal -->
-<div class="ov" id="editModal">
-  <div class="modal" style="max-width:540px">
-    <h2>✏️ 编辑字幕片段</h2>
-    <p class="modal-sub">直接修改文字内容；删减文字后视频时长按比例缩短；清空则删除整段。</p>
-    <div class="fld">
-      <label>时间范围</label>
-      <input type="text" id="editTime" readonly style="color:var(--ac);font-family:'JetBrains Mono',monospace;font-size:12px" />
-    </div>
-    <div class="fld">
-      <label>字幕内容</label>
-      <textarea id="editTxt" rows="4" placeholder="编辑字幕文字..."></textarea>
-    </div>
-    <div style="display:flex;gap:9px;margin-top:4px">
-      <button class="btn btn-p" style="flex:1" onclick="saveEdit()">保存修改</button>
-      <button class="btn btn-g" style="flex:.45" onclick="closeEdit()">取消</button>
-    </div>
-  </div>
-</div>
+                <div id="tokenInfo" style="display: none;">
+                    <div class="token-info">
+                        <div class="token-header">
+                            <div class="token-title">
+                                <div class="token-icon" id="tokenIcon">💰</div>
+                                <div class="token-name-section">
+                                    <h2 id="tokenName">-</h2>
+                                    <span class="token-symbol" id="tokenSymbol">-</span>
+                                </div>
+                            </div>
+                            <button class="favorite-btn" id="favoriteBtn" onclick="toggleFavorite()">⭐ 收藏</button>
+                        </div>
 
-<div class="toast" id="toast"></div>
+                        <div class="token-stats">
+                            <div class="stat-card">
+                                <div class="stat-label">当前价格</div>
+                                <div class="stat-value" id="tokenPrice">-</div>
+                                <div class="stat-change" id="priceChange"></div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">24小时成交量</div>
+                                <div class="stat-value" id="tokenVolume">-</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">市值</div>
+                                <div class="stat-value" id="tokenMarketCap">-</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">流动性</div>
+                                <div class="stat-value" id="tokenLiquidity">-</div>
+                            </div>
+                        </div>
+                    </div>
 
-<header>
-  <div><span class="logo">智剪<em>AI视频剪辑</em></span></div>
-  <button class="api-chip" onclick="openApiModal()">
-    <span class="led" id="led"></span>
-    <span id="apiTxt">配置 API Key</span>
-  </button>
-</header>
+                    <div class="analysis-section">
+                        <h3>📊 市场分析</h3>
+                        <div class="analysis-content">
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">价格趋势</div>
+                                <div class="analysis-item-content" id="priceTrend">分析中...</div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">风险评估</div>
+                                <div class="analysis-item-content" id="riskAssessment">分析中...</div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">流动性评分</div>
+                                <div class="analysis-item-content" id="liquidityScore">分析中...</div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-item-title">成交活跃度</div>
+                                <div class="analysis-item-content" id="volumeActivity">分析中...</div>
+                            </div>
+                        </div>
+                    </div>
 
-<div class="wrap">
-  <div class="grid">
-    <div>
-      <div class="dropzone" id="dropzone" onclick="pickFile()">
-        <span class="dz-icon">🎬</span>
-        <h3>拖拽视频到此处上传</h3>
-        <p>或点击选择文件</p>
-        <div class="fmts">MP4 · MOV · AVI · MKV · WebM</div>
-        <input type="file" id="fileInp" accept="video/*" style="display:none" onchange="onFilePick(event)" />
-      </div>
+                    <div class="twitter-section">
+                        <h3>🐦 社区讨论</h3>
+                        <div style="margin-bottom: 15px;">
+                            <input type="text" id="twitterSearch" placeholder="搜索相关推文..." style="width: 100%; padding: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 6px; color: #e0e0e0;">
+                            <button class="btn btn-small" onclick="searchTwitter()" style="margin-top: 10px; width: 100%;">搜索推文</button>
+                        </div>
+                        <div class="twitter-feed" id="twitterFeed">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">🔍</div>
+                                <p>点击"搜索推文"按钮查看相关讨论</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-      <div class="vcard hidden" id="vcard">
-        <div class="vscreen"><video id="vp" controls></video></div>
-        <div class="tl hidden" id="tl">
-          <div class="tl-lbl">时间轴 — 蓝色=已选 粉色=AI建议删除 黄线=当前播放位置</div>
-          <div class="tl-track" id="tlTrack" onclick="tlSeek(event)">
-            <div class="tl-needle" id="tlNeedle"></div>
-          </div>
+                <div id="emptyState" style="display: block;">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔎</div>
+                        <p>输入合约地址或代币名称开始分析</p>
+                        <p style="font-size: 0.9em; color: #555; margin-top: 10px;">支持Solana、以太坊等多条链</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="favorites-panel">
+                <h3>⭐ 我的收藏</h3>
+                <div id="favoritesList">
+                    <div style="color: #666; font-size: 0.9em; text-align: center; padding: 20px 0;">
+                        还没有收藏任何合约
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="vinfo">
-          <div>
-            <div class="vname" id="vname">—</div>
-            <div class="vmeta" id="vmeta">—</div>
-          </div>
-          <button class="btn btn-g btn-sm" onclick="resetAll()">重新上传</button>
-        </div>
-        <div class="steps">
-          <div class="step active" id="s1"><div class="sdot">1</div>上传</div>
-          <div class="step" id="s2"><div class="sdot">2</div>提取帧</div>
-          <div class="step" id="s3"><div class="sdot">3</div>AI分析</div>
-          <div class="step" id="s4"><div class="sdot">4</div>字幕生成</div>
-          <div class="step" id="s5"><div class="sdot">5</div>导出</div>
-        </div>
-        <div class="pbar" id="pbar"><div class="pfill" id="pfill"></div></div>
-        <div class="ptxt" id="ptxt"></div>
-        <div class="logbox" id="logbox"></div>
-        <div class="abar">
-          <button class="btn btn-p" id="anaBtn" onclick="startPipeline()">🤖 AI 分析视频</button>
-          <button class="btn btn-g hidden" id="reBtn" onclick="startPipeline()">🔄 重新分析</button>
-        </div>
-        <div class="dlarea hidden" id="dlarea">
-          <button class="btn btn-ok btn-fw" id="genVideoBtn" onclick="generateVideo()" style="padding:12px;font-size:14px;margin-bottom:8px">
-            ✨ 合成最终视频（嵌入字幕）
-          </button>
-          <button class="btn btn-g btn-fw" onclick="downloadResult()" id="dlBtn" disabled style="padding:11px;font-size:13px">
-            ⬇️ 下载剪辑成片 (.webm)
-          </button>
-          <p style="font-size:11px;color:var(--mu);margin-top:6px;text-align:center">字幕嵌入画面 · WebM 格式</p>
-        </div>
-      </div>
     </div>
 
-    <div class="panel">
-      <div class="ph">
-        <span class="ptitle">字幕片段</span>
-        <span class="pbadge" id="pbadge">0 个</span>
-      </div>
-      <div class="slist" id="slist">
-        <div class="empty-state">
-          <span class="empty-icon">🎙️</span>
-          上传视频后点击<br>「AI 分析视频」<br>
-          <span style="font-size:10px;color:var(--mu);margin-top:6px;display:block">Claude Vision 将分析视频帧并生成字幕</span>
-        </div>
-      </div>
-      <div class="selarea">
-        <div class="selhead">
-          <span>✅ 已选片段</span>
-          <span style="font-size:10px" id="selDur">—</span>
-        </div>
-        <div class="seglist" id="seglist">
-          <div style="font-size:11px;color:var(--mu);text-align:center;padding:8px">尚未选择任何片段</div>
-        </div>
-      </div>
-      <button class="btn btn-p btn-fw genbtn" id="genBtn" disabled onclick="openDlArea()">✨ 生成视频</button>
-    </div>
-  </div>
-</div>
+    <script>
+        // 全局变量
+        let currentToken = null;
+        let currentTokenAddress = null;
+        let currentChainId = null;
 
-<script>
-'use strict';
-let cfg=null,vFile=null,vURL=null,vDur=0,subs=[],editId=null,outBlob=null;
+        // 初始化
+        window.addEventListener('load', function() {
+            loadFavorites();
+        });
 
-window.addEventListener('DOMContentLoaded',()=>{
-  const saved=localStorage.getItem('zhijian_cfg_v1');
-  if(saved){try{cfg=JSON.parse(saved);applyCfg();document.getElementById('apiModal').classList.remove('show');}catch(e){}}
-  const dz=document.getElementById('dropzone');
-  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
-  dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
-  dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/'))loadVideo(f);else toast('请上传视频文件','err');});
-  document.getElementById('vp').addEventListener('timeupdate',()=>{if(!vDur)return;document.getElementById('tlNeedle').style.left=(document.getElementById('vp').currentTime/vDur*100)+'%';});
-  document.getElementById('editModal').addEventListener('click',e=>{if(e.target.id==='editModal')closeEdit();});
-});
+        // 搜索合约
+        async function searchContract() {
+            const input = document.getElementById('contractInput').value.trim();
+            if (!input) {
+                showMessage('请输入合约地址或代币名称', 'error');
+                return;
+            }
 
-function toggleEye(){const i=document.getElementById('keyInp'),b=document.getElementById('eyeBtn');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈';}
-function openApiModal(){if(cfg){document.getElementById('keyInp').value=cfg.apiKey;document.getElementById('fpsInp').value=cfg.frameInterval||'1';}document.getElementById('apiModal').classList.add('show');}
-function saveConfig(){
-  const k=document.getElementById('keyInp').value.trim();
-  const fi=document.getElementById('fpsInp').value;
-  if(!k){toast('请填写 API Key','err');return;}
-  // Accept any non-empty key (format may vary)
-  cfg={apiKey:k,frameInterval:parseFloat(fi)};
-  localStorage.setItem('zhijian_cfg_v1',JSON.stringify(cfg));
-  applyCfg();document.getElementById('apiModal').classList.remove('show');toast('✓ API Key 已保存','ok');
-}
-function applyCfg(){document.getElementById('led').classList.add('on');document.getElementById('apiTxt').textContent=cfg.apiKey.slice(0,10)+'****';}
+            showMessage('正在搜索...', 'loading');
+            try {
+                // 尝试从DexScreener搜索
+                const searchResult = await searchDexScreener(input);
+                if (searchResult) {
+                    currentTokenAddress = searchResult.tokenAddress;
+                    currentChainId = searchResult.chainId;
+                    await loadTokenData(searchResult.chainId, searchResult.tokenAddress);
+                } else {
+                    showMessage('未找到该合约，请检查地址是否正确', 'error');
+                }
+            } catch (error) {
+                console.error('搜索错误:', error);
+                showMessage('搜索失败，请稍后重试', 'error');
+            }
+        }
 
-function pickFile(){document.getElementById('fileInp').click();}
-function onFilePick(e){const f=e.target.files[0];if(f)loadVideo(f);}
-function loadVideo(file){
-  if(!cfg){toast('请先配置 API Key','err');openApiModal();return;}
-  if(vURL)URL.revokeObjectURL(vURL);
-  vFile=file;vURL=URL.createObjectURL(file);
-  const vp=document.getElementById('vp');
-  vp.src=vURL;
-  vp.onloadedmetadata=()=>{
-    vDur=vp.duration;
-    document.getElementById('vname').textContent=file.name;
-    document.getElementById('vmeta').textContent=`时长: ${fmt(vDur)} · 大小: ${(file.size/1048576).toFixed(1)} MB · ${file.type||'video'}`;
-  };
-  document.getElementById('dropzone').classList.add('hidden');
-  document.getElementById('vcard').classList.remove('hidden');
-  subs=[];outBlob=null;renderSubList();renderSegList();resetSteps();setP(0,'');showProg(false);
-  document.getElementById('genBtn').disabled=true;
-  document.getElementById('dlarea').classList.add('hidden');
-  document.getElementById('tl').classList.add('hidden');
-  document.getElementById('logbox').innerHTML='';document.getElementById('logbox').classList.remove('on');
-  document.getElementById('anaBtn').classList.remove('hidden');
-  document.getElementById('reBtn').classList.add('hidden');
-}
+        // DexScreener搜索
+        async function searchDexScreener(query) {
+            try {
+                const response = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                
+                if (data.pairs && data.pairs.length > 0) {
+                    const pair = data.pairs[0];
+                    return {
+                        tokenAddress: pair.baseToken.address,
+                        chainId: pair.chainId,
+                        pair: pair
+                    };
+                }
+                return null;
+            } catch (error) {
+                console.error('DexScreener搜索错误:', error);
+                return null;
+            }
+        }
 
-async function startPipeline(){
-  if(!cfg){toast('请先配置 API Key','err');return;}
-  if(!vFile){toast('请先上传视频','err');return;}
-  if(vDur<=0){toast('视频加载中，请稍后','warn');return;}
-  const anaBtn=document.getElementById('anaBtn');
-  anaBtn.disabled=true;anaBtn.innerHTML='<div class="spin"></div> 分析中...';
-  document.getElementById('reBtn').classList.add('hidden');
-  document.getElementById('logbox').classList.add('on');
-  document.getElementById('dlarea').classList.add('hidden');
-  subs=[];outBlob=null;renderSubList();renderSegList();
-  document.getElementById('genBtn').disabled=true;
-  try{
-    setStep(1);showProg(true);
-    log('<span class="linfo">🎞️ 从视频中提取关键帧...</span>');
-    setP(5,'提取视频帧...');
-    const frames=await extractFrames(vFile,cfg.frameInterval||1);
-    log(`<span class="lok">✓ 提取了 ${frames.length} 帧</span>`);
-    setP(30,`已提取 ${frames.length} 帧，发送给 AI...`);
-    setStep(2);
-    log(`<span class="lapi">→ 发送至 Claude Vision 进行语义分析...</span>`);
-    document.getElementById('analyzeModal').classList.add('show');
-    setStep(3);
-    const rawJson=await analyzeFramesWithClaude(frames);
-    document.getElementById('analyzeModal').classList.remove('show');
-    log('<span class="lok">✓ Claude 分析完成，解析字幕数据...</span>');
-    setP(85,'解析字幕结构...');
-    setStep(4);
-    subs=parseSubtitles(rawJson);
-    if(!subs.length)throw new Error('字幕解析结果为空，请重试');
-    log(`<span class="lok">✓ 解析出 ${subs.length} 个字幕片段</span>`);
-    setP(100,'完成！');setStep(5);
-    renderSubList();renderTimeline();renderSegList();
-    document.getElementById('tl').classList.remove('hidden');
-    anaBtn.classList.add('hidden');
-    document.getElementById('reBtn').classList.remove('hidden');
-    toast(`✅ 分析完成！${subs.length} 个字幕片段`,'ok');
-  }catch(err){
-    document.getElementById('analyzeModal').classList.remove('show');
-    log(`<span class="lerr">❌ ${err.message}</span>`);
-    toast('失败：'+err.message,'err');
-    anaBtn.disabled=false;anaBtn.innerHTML='🤖 AI 分析视频';
-  }finally{showProg(false);}
-}
+        // 加载代币数据
+        async function loadTokenData(chainId, tokenAddress) {
+            try {
+                // 从DexScreener获取详细数据
+                const pairsResponse = await fetch(`https://api.dexscreener.com/token-pairs/v1/${chainId}/${tokenAddress}`);
+                const pairsData = await pairsResponse.json();
 
-async function extractFrames(file,intervalSec=1){
-  return new Promise((resolve,reject)=>{
-    const video=document.createElement('video');
-    video.muted=true;video.preload='auto';
-    const url=URL.createObjectURL(file);
-    video.src=url;
-    video.onloadedmetadata=async()=>{
-      const duration=video.duration;
-      const canvas=document.createElement('canvas');
-      const ctx=canvas.getContext('2d');
-      const maxFrames=40;
-      const totalExpected=Math.floor(duration/intervalSec);
-      const actualInterval=totalExpected>maxFrames?duration/maxFrames:intervalSec;
-      const frameCount=Math.min(maxFrames,Math.floor(duration/actualInterval)+1);
-      canvas.width=Math.min(video.videoWidth||640,640);
-      canvas.height=Math.min(video.videoHeight||360,360);
-      if(totalExpected>maxFrames)log(`<span class="lwarn">⚠ 帧数过多，自动调整为每 ${actualInterval.toFixed(1)}s 一帧（共${frameCount}帧）</span>`);
-      const frames=[];
-      for(let i=0;i<frameCount;i++){
-        const t=Math.min(i*actualInterval,duration-0.1);
-        video.currentTime=t;
-        await new Promise(r=>{video.onseeked=r;});
-        ctx.drawImage(video,0,0,canvas.width,canvas.height);
-        const dataUrl=canvas.toDataURL('image/jpeg',0.75);
-        frames.push({time:t,base64:dataUrl.split(',')[1]});
-        const pct=Math.round((i+1)/frameCount*100);
-        document.getElementById('anaPfill').style.width=(pct*0.3)+'%';
-        document.getElementById('anaPtxt').textContent=`提取帧 ${i+1}/${frameCount}...`;
-        setP(5+pct*0.25,`提取帧 ${i+1}/${frameCount}...`);
-        await sleep(10);
-      }
-      URL.revokeObjectURL(url);resolve(frames);
-    };
-    video.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('视频加载失败'));};
-  });
-}
+                // pairsData可能是数组或对象，需要处理
+                let pairs = [];
+                if (Array.isArray(pairsData)) {
+                    pairs = pairsData;
+                } else if (pairsData.pairs && Array.isArray(pairsData.pairs)) {
+                    pairs = pairsData.pairs;
+                }
 
-async function analyzeFramesWithClaude(frames){
-  document.getElementById('anaPfill').style.width='35%';
-  document.getElementById('anaPtxt').textContent='构建 API 请求...';
-  const msgContent=[];
-  msgContent.push({type:'text',text:`你是专业的视频字幕生成和内容剪辑专家。我提供了一段视频的 ${frames.length} 帧截图，每帧标注了时间戳。请分析：
-1. 识别画面中的文字（字幕/标题/说明）
-2. 根据画面上下文推断语音内容或对话
-3. 将视频划分为有意义的时间段（每段2-8秒）
-4. 标识冗余片段（黑屏/静止/重复内容），建议删除
+                if (!pairs || pairs.length === 0) {
+                    showMessage('无法获取该代币的交易对数据', 'error');
+                    return;
+                }
 
-视频总时长：${vDur.toFixed(1)} 秒
+                const pair = pairs[0];
+                const baseToken = pair.baseToken;
 
-以严格JSON格式输出（不含其他文字）：
-{"segments":[{"start":0.0,"end":3.5,"text":"画面或语音内容","keep":true,"reason":"原因"}],"summary":"概述"}
+                // 保存当前代币信息
+                currentToken = {
+                    name: baseToken.name,
+                    symbol: baseToken.symbol,
+                    address: baseToken.address,
+                    chainId: chainId,
+                    ...pair
+                };
 
-要求：
-- start/end 单位秒，精确到小数点后1位
-- 所有片段连续覆盖 0 到 ${vDur.toFixed(1)} 秒
-- text：有字幕则转录，有语音则描述内容，无则描述画面
-- keep=false 表示建议删除（黑屏/静止/重复）`});
-  frames.forEach((f,i)=>{
-    msgContent.push({type:'text',text:`[帧 ${i+1}/${frames.length} | 时间: ${f.time.toFixed(1)}s]`});
-    msgContent.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:f.base64}});
-  });
-  document.getElementById('anaPfill').style.width='50%';
-  document.getElementById('anaPtxt').textContent='发送至 Claude Vision，等待响应...';
-  log(`<span class="lapi">→ 调用 Claude Vision API  frames=${frames.length}</span>`);
+                // 更新UI
+                updateTokenUI(pair);
+                updateAnalysis(pair);
+                
+                // 隐藏空状态，显示代币信息
+                document.getElementById('emptyState').style.display = 'none';
+                document.getElementById('tokenInfo').style.display = 'block';
+                
+                // 清除消息
+                document.getElementById('messageContainer').innerHTML = '';
+                
+                // 检查是否已收藏
+                updateFavoriteButton();
 
-  // Try multiple CORS strategies
-  const tryFetch = async (url, options) => {
-    // Strategy 1: direct with special header
-    try {
-      const r = await fetch(url, {...options, headers:{...options.headers,'anthropic-dangerous-direct-browser-access':'true'}});
-      return r;
-    } catch(e1) {
-      log(`<span class="lwarn">  直连失败(${e1.message})，尝试代理...</span>`);
-    }
-    // Strategy 2: corsproxy.io
-    try {
-      const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(url);
-      const r = await fetch(proxyUrl, options);
-      return r;
-    } catch(e2) {
-      log(`<span class="lwarn">  代理1失败(${e2.message})，尝试备用代理...</span>`);
-    }
-    // Strategy 3: allorigins
-    try {
-      const proxyUrl2 = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
-      const r = await fetch(proxyUrl2, options);
-      return r;
-    } catch(e3) {
-      throw new Error('所有连接方式均失败。请检查：\n1. API Key 是否正确\n2. 网络是否正常\n3. 尝试使用支持 CORS 的浏览器扩展（如 Allow CORS）');
-    }
-  };
+            } catch (error) {
+                console.error('加载数据错误:', error);
+                showMessage('加载数据失败，请稍后重试', 'error');
+            }
+        }
 
-  const reqBody = JSON.stringify({
-    model:'claude-opus-4-6',
-    max_tokens:8192,
-    temperature:0.2,
-    messages:[{role:'user',content:msgContent}]
-  });
+        // 更新代币UI
+        function updateTokenUI(pair) {
+            const baseToken = pair.baseToken;
 
-  const response = await tryFetch('https://api.anthropic.com/v1/messages', {
-    method:'POST',
-    headers:{
-      'Content-Type':'application/json',
-      'x-api-key':cfg.apiKey,
-      'anthropic-version':'2023-06-01'
-    },
-    body: reqBody
-  });
+            document.getElementById('tokenName').textContent = baseToken.name;
+            document.getElementById('tokenSymbol').textContent = baseToken.symbol;
 
-  document.getElementById('anaPfill').style.width='90%';
-  document.getElementById('anaPtxt').textContent='处理响应...';
-  if(!response.ok){
-    let msg=`API 请求失败 HTTP ${response.status}`;
-    try{const j=await response.json();if(j?.error?.message)msg+=': '+j.error.message;else msg+=': '+JSON.stringify(j).slice(0,200);}catch(e){}
-    throw new Error(msg);
-  }
-  const data=await response.json();
-  const tok=data.usage;
-  log(`<span class="lapi">← 响应 OK  tokens: in=${tok?.input_tokens||'?'} out=${tok?.output_tokens||'?'}</span>`);
-  const out=data.content?.[0]?.text;
-  if(!out)throw new Error('模型返回内容为空');
-  return out;
-}
+            // 价格
+            const price = parseFloat(pair.priceUsd);
+            document.getElementById('tokenPrice').textContent = formatPrice(price);
 
-function parseSubtitles(raw){
-  let s=raw.trim().replace(/^```json\s*/i,'').replace(/^```\s*/i,'').replace(/```\s*$/g,'').trim();
-  const a=s.indexOf('{'),b=s.lastIndexOf('}');
-  if(a!==-1&&b!==-1)s=s.slice(a,b+1);
-  let p;
-  try{p=JSON.parse(s);}catch(e){throw new Error('JSON解析失败：'+e.message+'\n前200字：'+s.slice(0,200));}
-  if(!p.segments||!Array.isArray(p.segments))throw new Error('返回数据缺少 segments 字段');
-  if(p.summary)log(`<span class="lwarn">📋 ${p.summary}</span>`);
-  return p.segments.map((x,i)=>({
-    id:'seg'+i,start:Math.max(0,parseFloat(x.start)||0),end:Math.min(vDur,parseFloat(x.end)||0),
-    text:(x.text||`片段${i+1}`).trim(),originalText:(x.text||`片段${i+1}`).trim(),
-    keep:x.keep!==false,reason:x.reason||'',selected:x.keep!==false,deleted:false
-  })).filter(x=>x.end>x.start&&x.text);
-}
+            // 24小时变化
+            const priceChange24h = pair.priceChange?.h24 || 0;
+            const priceChangeEl = document.getElementById('priceChange');
+            priceChangeEl.textContent = `${priceChange24h > 0 ? '+' : ''}${priceChange24h.toFixed(2)}%`;
+            priceChangeEl.className = `stat-change ${priceChange24h >= 0 ? 'positive' : 'negative'}`;
 
-function renderSubList(){
-  const el=document.getElementById('slist');
-  const cnt=subs.filter(s=>!s.deleted).length;
-  document.getElementById('pbadge').textContent=cnt+' 个';
-  if(!subs.length){el.innerHTML='<div class="empty-state"><span class="empty-icon">🎙️</span>上传视频后点击<br>「AI 分析视频」</div>';return;}
-  el.innerHTML=subs.map(s=>`<div class="sitem ${s.selected&&!s.deleted?'sel':''} ${s.deleted?'del':''}" onclick="toggleSub('${s.id}')">
-    <div class="stime"><span>${fmt(s.start)} → ${fmt(s.end)}</span>${!s.keep?'<span class="cut-tag">✂ 建议删除</span>':''}</div>
-    <div class="stxt">${esc(s.text)}</div>
-    ${!s.deleted?`<div class="sact" onclick="event.stopPropagation()"><button class="btn btn-g btn-sm" onclick="editSub('${s.id}')">✏️ 编辑</button><button class="btn btn-d btn-sm" onclick="delSub('${s.id}')">🗑 删除</button></div>`:''}
-  </div>`).join('');
-}
+            // 成交量
+            const volume24h = pair.volume?.h24 || 0;
+            document.getElementById('tokenVolume').textContent = formatNumber(volume24h);
 
-function renderSegList(){
-  const el=document.getElementById('seglist');
-  const sel=subs.filter(s=>s.selected&&!s.deleted).sort((a,b)=>a.start-b.start);
-  const dur=sel.reduce((t,s)=>t+(s.end-s.start),0);
-  document.getElementById('selDur').textContent=sel.length?`共 ${fmt(dur)} / ${sel.length} 段`:'—';
-  if(!sel.length){el.innerHTML='<div style="font-size:11px;color:var(--mu);text-align:center;padding:8px">尚未选择任何片段</div>';document.getElementById('genBtn').disabled=true;return;}
-  el.innerHTML=sel.map((s,i)=>`<div class="segcard" id="sc_${s.id}" onclick="previewSeg('${s.id}')">
-    <div class="segnum">#${String(i+1).padStart(2,'0')}</div>
-    <div class="segbody"><div class="segtime">${fmt(s.start)} → ${fmt(s.end)}</div><div class="segtxt">${esc(s.text)}</div></div>
-    <div class="segact" onclick="event.stopPropagation()"><button class="btn btn-g btn-sm" onclick="editSub('${s.id}')">✏️</button><button class="btn btn-d btn-sm" onclick="toggleSub('${s.id}')">✕</button></div>
-  </div>`).join('');
-  document.getElementById('genBtn').disabled=false;
-}
+            // 市值（通过FDV估算）
+            const marketCap = pair.fdv || 0;
+            document.getElementById('tokenMarketCap').textContent = formatNumber(marketCap);
 
-function renderTimeline(){
-  if(!vDur)return;
-  const track=document.getElementById('tlTrack');
-  [...track.querySelectorAll('.tl-seg')].forEach(e=>e.remove());
-  const needle=document.getElementById('tlNeedle');
-  subs.forEach(s=>{
-    const d=document.createElement('div');
-    const isSel=s.selected&&!s.deleted;
-    d.className='tl-seg '+(!s.keep?'cut':'keep')+(isSel&&s.keep?' sel':'');
-    d.style.left=(s.start/vDur*100)+'%';d.style.width=((s.end-s.start)/vDur*100)+'%';
-    d.title=`${fmt(s.start)}-${fmt(s.end)}: ${s.text}`;
-    track.insertBefore(d,needle);
-  });
-}
+            // 流动性
+            const liquidity = pair.liquidity?.usd || 0;
+            document.getElementById('tokenLiquidity').textContent = formatNumber(liquidity);
+        }
 
-function toggleSub(id){const s=subs.find(x=>x.id===id);if(!s||s.deleted)return;s.selected=!s.selected;document.getElementById('vp').currentTime=s.start;renderSubList();renderSegList();renderTimeline();}
-function delSub(id){const s=subs.find(x=>x.id===id);if(s){s.deleted=true;s.selected=false;}renderSubList();renderSegList();renderTimeline();toast('片段已删除','ok');}
-function previewSeg(id){
-  const s=subs.find(x=>x.id===id);if(!s)return;
-  const vp=document.getElementById('vp');vp.currentTime=s.start;vp.play();
-  document.querySelectorAll('.segcard').forEach(c=>c.classList.remove('playing'));
-  const card=document.getElementById('sc_'+id);if(card)card.classList.add('playing');
-  const stopAt=s.end;
-  const check=()=>{if(vp.currentTime>=stopAt){vp.pause();vp.removeEventListener('timeupdate',check);if(card)card.classList.remove('playing');}};
-  vp.addEventListener('timeupdate',check);
-}
-function editSub(id){const s=subs.find(x=>x.id===id);if(!s)return;editId=id;document.getElementById('editTime').value=`${fmt(s.start)} → ${fmt(s.end)}`;document.getElementById('editTxt').value=s.text;document.getElementById('editModal').classList.add('show');}
-function saveEdit(){
-  const s=subs.find(x=>x.id===editId);if(!s)return;
-  const t=document.getElementById('editTxt').value.trim();
-  if(!t){s.deleted=true;s.selected=false;toast('内容为空，片段已删除','ok');}
-  else{const ratio=Math.min(t.length/(s.originalText.length||1),1);s.end=s.start+(s.end-s.start)*ratio;s.text=t;toast('字幕已更新','ok');}
-  closeEdit();renderSubList();renderSegList();renderTimeline();
-}
-function closeEdit(){document.getElementById('editModal').classList.remove('show');editId=null;}
-function tlSeek(e){const r=document.getElementById('tlTrack').getBoundingClientRect();document.getElementById('vp').currentTime=((e.clientX-r.left)/r.width)*vDur;}
-function openDlArea(){const segs=subs.filter(s=>s.selected&&!s.deleted);if(!segs.length){toast('请至少选择一个片段','err');return;}document.getElementById('dlarea').classList.remove('hidden');document.getElementById('dlarea').scrollIntoView({behavior:'smooth'});}
+        // 更新分析
+        function updateAnalysis(pair) {
+            // 价格趋势
+            const priceChange24h = pair.priceChange?.h24 || 0;
+            let priceTrend = '📈 上升趋势';
+            if (priceChange24h < -10) {
+                priceTrend = '📉 下降趋势 - 风险较高';
+            } else if (priceChange24h < 0) {
+                priceTrend = '📉 小幅下跌';
+            } else if (priceChange24h > 20) {
+                priceTrend = '📈 强势上升 - 可能存在风险';
+            }
+            document.getElementById('priceTrend').textContent = priceTrend;
 
-async function generateVideo(){
-  const segs=subs.filter(s=>s.selected&&!s.deleted).sort((a,b)=>a.start-b.start);
-  if(!segs.length){toast('请至少选择一个片段','err');return;}
-  const btn=document.getElementById('genVideoBtn');
-  btn.disabled=true;btn.innerHTML='<div class="spin"></div> 合成中...';
-  document.getElementById('dlBtn').disabled=true;showProg(true);
-  try{
-    log('<span class="linfo">🎬 开始合成视频...</span>');
-    outBlob=await composeVideo(segs);
-    setP(100,'合成完成！');
-    log(`<span class="lok">✓ 合成完成 ${segs.length}个片段 ${(outBlob.size/1048576).toFixed(2)}MB</span>`);
-    document.getElementById('dlBtn').disabled=false;
-    toast('🎉 合成成功！点击下载保存。','ok');
-  }catch(err){
-    log(`<span class="lerr">❌ 合成失败: ${err.message}</span>`);
-    toast('合成失败：'+err.message,'err');
-  }finally{btn.disabled=false;btn.innerHTML='✨ 重新生成';showProg(false);}
-}
+            // 风险评估
+            let riskLevel = '中等风险';
+            const volume = pair.volume?.h24 || 0;
+            const liquidity = pair.liquidity?.usd || 0;
 
-async function composeVideo(segs){
-  const src=document.createElement('video');src.src=vURL;src.muted=true;src.preload='auto';
-  await new Promise((res,rej)=>{src.onloadeddata=res;src.onerror=()=>rej(new Error('视频源加载失败'));src.load();});
-  const W=src.videoWidth||1280,H=src.videoHeight||720;
-  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-  const ctx=canvas.getContext('2d');
-  let stream;
-  try{
-    const audioCtx=new AudioContext();
-    const audioSrc=audioCtx.createMediaElementSource(src);
-    const dest=audioCtx.createMediaStreamDestination();
-    audioSrc.connect(dest);audioSrc.connect(audioCtx.destination);
-    const vs=canvas.captureStream(25);
-    stream=new MediaStream([...vs.getVideoTracks(),...dest.stream.getAudioTracks()]);
-    log('<span class="linfo">  音频流：AudioContext 混流已启用</span>');
-  }catch(e){stream=canvas.captureStream(25);log('<span class="lwarn">  音频流：不可用，输出无声视频</span>');}
-  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'video/webm';
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
-  const chunks=[];rec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data);};rec.start(80);
-  const totalDur=segs.reduce((t,s)=>t+(s.end-s.start),0);let done=0;
-  for(let i=0;i<segs.length;i++){
-    const seg=segs[i];const sd=seg.end-seg.start;
-    log(`<span class="linfo">  合成 #${i+1}: ${fmt(seg.start)}→${fmt(seg.end)}</span>`);
-    await renderSeg(src,ctx,seg,W,H,fp=>setP(Math.round((done+fp*sd)/totalDur*93),`合成 ${i+1}/${segs.length}...`));
-    done+=sd;
-  }
-  rec.stop();await new Promise(r=>{rec.onstop=r;});
-  return new Blob(chunks,{type:'video/webm'});
-}
+            if (liquidity < 10000) {
+                riskLevel = '⚠️ 高风险 - 流动性不足';
+            } else if (liquidity < 100000) {
+                riskLevel = '⚠️ 中高风险';
+            } else if (liquidity > 1000000) {
+                riskLevel = '✅ 低风险 - 流动性充足';
+            }
+            document.getElementById('riskAssessment').textContent = riskLevel;
 
-async function renderSeg(src,ctx,seg,W,H,onProg){
-  const FPS=25,frames=Math.ceil((seg.end-seg.start)*FPS);
-  src.currentTime=seg.start;await new Promise(r=>{src.onseeked=r;});
-  for(let fi=0;fi<frames;fi++){
-    const t=seg.start+fi/FPS;
-    if(Math.abs(src.currentTime-t)>0.12){src.currentTime=t;await new Promise(r=>{src.onseeked=r;});}
-    ctx.drawImage(src,0,0,W,H);drawSub(ctx,seg.text,W,H);
-    await sleep(1000/FPS);onProg(fi/frames);
-  }
-}
+            // 流动性评分
+            let liquidityScore = '中等';
+            if (liquidity < 50000) {
+                liquidityScore = '⭐ 低 - 交易滑点可能较大';
+            } else if (liquidity < 500000) {
+                liquidityScore = '⭐⭐ 中等';
+            } else if (liquidity < 5000000) {
+                liquidityScore = '⭐⭐⭐ 良好';
+            } else {
+                liquidityScore = '⭐⭐⭐⭐ 优秀';
+            }
+            document.getElementById('liquidityScore').textContent = liquidityScore;
 
-function drawSub(ctx,text,W,H){
-  if(!text)return;
-  const fs=Math.round(W*0.034),lh=fs*1.52,maxW=W*0.84;
-  ctx.save();ctx.font=`bold ${fs}px "Noto Sans SC","Microsoft YaHei",Arial,sans-serif`;
-  ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  const lines=[];let cur='';
-  for(const ch of text){if(ctx.measureText(cur+ch).width>maxW){lines.push(cur);cur=ch;}else cur+=ch;}
-  if(cur)lines.push(cur);
-  const bh=lines.length*lh+20,by=H-52-bh,bw=maxW+30;
-  ctx.fillStyle='rgba(0,0,0,0.65)';rrect(ctx,W/2-bw/2,by,bw,bh,8);ctx.fill();
-  ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=4;
-  lines.forEach((l,i)=>ctx.fillText(l,W/2,by+18+i*lh+fs));ctx.restore();
-}
+            // 成交活跃度
+            let volumeActivity = '活跃度中等';
+            if (volume < 10000) {
+                volumeActivity = '🔴 活跃度低 - 交易不活跃';
+            } else if (volume < 100000) {
+                volumeActivity = '🟡 活跃度一般';
+            } else if (volume < 1000000) {
+                volumeActivity = '🟢 活跃度良好';
+            } else {
+                volumeActivity = '🟢 活跃度很高 - 交易活跃';
+            }
+            document.getElementById('volumeActivity').textContent = volumeActivity;
+        }
 
-function rrect(ctx,x,y,w,h,r){
-  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
-  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
-  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
-}
+        // 搜索推文
+        async function searchTwitter() {
+            const searchQuery = document.getElementById('twitterSearch').value.trim() || 
+                               (currentToken ? `${currentToken.symbol} ${currentToken.name}` : '');
+            
+            if (!searchQuery) {
+                showMessage('请输入搜索关键词', 'error');
+                return;
+            }
 
-function downloadResult(){
-  if(!outBlob){toast('请先生成视频','err');return;}
-  const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);
-  a.download='智剪_'+(vFile?.name.replace(/\.[^.]+$/,'')||'output')+'.webm';a.click();toast('开始下载…','ok');
-}
+            const twitterFeed = document.getElementById('twitterFeed');
+            twitterFeed.innerHTML = '<div class="loading"><div class="spinner"></div> 加载推文中...</div>';
 
-function resetAll(){
-  if(vURL)URL.revokeObjectURL(vURL);
-  vFile=null;vURL=null;vDur=0;subs=[];outBlob=null;
-  document.getElementById('dropzone').classList.remove('hidden');
-  document.getElementById('vcard').classList.add('hidden');
-  document.getElementById('fileInp').value='';
-  const ab=document.getElementById('anaBtn');ab.disabled=false;ab.innerHTML='🤖 AI 分析视频';ab.classList.remove('hidden');
-  document.getElementById('reBtn').classList.add('hidden');document.getElementById('genBtn').disabled=true;
-  document.getElementById('dlarea').classList.add('hidden');document.getElementById('tl').classList.add('hidden');
-  document.getElementById('logbox').innerHTML='';document.getElementById('logbox').classList.remove('on');
-  setP(0,'');showProg(false);renderSubList();renderSegList();resetSteps();
-}
+            try {
+                // 构建Twitter搜索URL
+                const twitterSearchUrl = `https://twitter.com/search?q=${encodeURIComponent(searchQuery)}&f=live`;
+                
+                // 显示推文搜索提示和链接
+                twitterFeed.innerHTML = `
+                    <div style="text-align: center; padding: 20px;">
+                        <p style="margin-bottom: 15px; color: #ccc;">
+                            点击下方链接在X(Twitter)上查看相关讨论
+                        </p>
+                        <a href="${twitterSearchUrl}" target="_blank" class="btn" style="display: inline-block;">
+                            🔗 在X上搜索 "${searchQuery}"
+                        </a>
+                        <p style="margin-top: 15px; color: #666; font-size: 0.85em;">
+                            由于浏览器安全限制，推文内容需要在新窗口中查看
+                        </p>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('搜索推文错误:', error);
+                twitterFeed.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #ff6b6b;">
+                        <p>加载推文失败，请直接访问X(Twitter)搜索</p>
+                    </div>
+                `;
+            }
+        }
 
-function resetSteps(){for(let i=1;i<=5;i++){const e=document.getElementById('s'+i);e.className='step'+(i===1?' active':'');}}
-function setStep(n){for(let i=1;i<=5;i++){const e=document.getElementById('s'+i);e.className='step'+(i<n?' done':i===n?' active':'');}}
-function showProg(v){document.getElementById('pbar').className='pbar'+(v?' on':'');}
-function setP(v,t){document.getElementById('pfill').style.width=v+'%';if(t!==undefined)document.getElementById('ptxt').textContent=t;}
-function log(html){const e=document.getElementById('logbox');e.innerHTML+=html+'\n';e.scrollTop=e.scrollHeight;}
-function fmt(s){if(isNaN(s)||s==null)return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');}
-function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
-function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-let toastT;
-function toast(msg,type=''){const e=document.getElementById('toast');e.textContent=msg;e.className='toast show'+(type?' '+type:'');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),5000);}
-</script>
+        // 收藏/取消收藏
+        function toggleFavorite() {
+            if (!currentToken) return;
+
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            const index = favorites.findIndex(f => f.address === currentToken.address && f.chainId === currentToken.chainId);
+
+            if (index > -1) {
+                favorites.splice(index, 1);
+            } else {
+                favorites.push({
+                    name: currentToken.name,
+                    symbol: currentToken.symbol,
+                    address: currentToken.address,
+                    chainId: currentToken.chainId
+                });
+            }
+
+            localStorage.setItem('cryptoFavorites', JSON.stringify(favorites));
+            updateFavoriteButton();
+            loadFavorites();
+            showMessage(index > -1 ? '已从收藏中移除' : '已添加到收藏', 'success');
+        }
+
+        // 更新收藏按钮状态
+        function updateFavoriteButton() {
+            if (!currentToken) return;
+
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            const isFavorited = favorites.some(f => f.address === currentToken.address && f.chainId === currentToken.chainId);
+            
+            const btn = document.getElementById('favoriteBtn');
+            if (isFavorited) {
+                btn.classList.add('active');
+                btn.textContent = '⭐ 已收藏';
+            } else {
+                btn.classList.remove('active');
+                btn.textContent = '⭐ 收藏';
+            }
+        }
+
+        // 加载收藏列表
+        function loadFavorites() {
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            const favoritesList = document.getElementById('favoritesList');
+
+            if (favorites.length === 0) {
+                favoritesList.innerHTML = `
+                    <div style="color: #666; font-size: 0.9em; text-align: center; padding: 20px 0;">
+                        还没有收藏任何合约
+                    </div>
+                `;
+                return;
+            }
+
+            favoritesList.innerHTML = favorites.map((fav, index) => `
+                <div class="favorite-item" onclick="loadFavoriteToken('${fav.chainId}', '${fav.address}')">
+                    <div class="favorite-item-name">${fav.symbol}</div>
+                    <div class="favorite-item-remove" onclick="removeFavorite(event, ${index})">✕</div>
+                </div>
+            `).join('');
+        }
+
+        // 加载收藏的代币
+        async function loadFavoriteToken(chainId, address) {
+            document.getElementById('contractInput').value = address;
+            currentTokenAddress = address;
+            currentChainId = chainId;
+            await loadTokenData(chainId, address);
+        }
+
+        // 移除收藏
+        function removeFavorite(event, index) {
+            event.stopPropagation();
+            const favorites = JSON.parse(localStorage.getItem('cryptoFavorites') || '[]');
+            favorites.splice(index, 1);
+            localStorage.setItem('cryptoFavorites', JSON.stringify(favorites));
+            loadFavorites();
+            updateFavoriteButton();
+            showMessage('已移除收藏', 'success');
+        }
+
+        // 显示消息
+        function showMessage(message, type = 'info') {
+            const container = document.getElementById('messageContainer');
+            const messageClass = type === 'loading' ? 'loading' : `${type}-message`;
+            const messageHTML = type === 'loading' 
+                ? `<div class="loading"><div class="spinner"></div> ${message}</div>`
+                : `<div class="${messageClass}">${message}</div>`;
+            
+            container.innerHTML = messageHTML;
+
+            if (type !== 'loading') {
+                setTimeout(() => {
+                    container.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // 格式化价格
+        function formatPrice(price) {
+            if (price === 0) return '$0';
+            if (price < 0.0001) return `$${price.toExponential(2)}`;
+            if (price < 1) return `$${price.toFixed(6)}`;
+            if (price < 1000) return `$${price.toFixed(2)}`;
+            return `$${(price / 1000).toFixed(2)}K`;
+        }
+
+        // 格式化数字
+        function formatNumber(num) {
+            if (num === 0 || !num) return '-';
+            if (num >= 1000000000) return `$${(num / 1000000000).toFixed(2)}B`;
+            if (num >= 1000000) return `$${(num / 1000000).toFixed(2)}M`;
+            if (num >= 1000) return `$${(num / 1000).toFixed(2)}K`;
+            return `$${num.toFixed(2)}`;
+        }
+    </script>
 </body>
 </html>
